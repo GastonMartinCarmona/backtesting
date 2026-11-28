@@ -1,0 +1,15 @@
+name: backtesting
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pandas
+  - numpy
+  - matplotlib
+  - yfinance
+  - pytest
+  - ipykernel
+  - jupyterlab
+  - pip
+  - pip:
+      - -e .

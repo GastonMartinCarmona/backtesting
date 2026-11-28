@@ -1,72 +1,71 @@
-# Backtesting en Python
+# Backtesting in Python
 
-Framework ligero y testeado para hacer backtests de estrategias de trading sobre datos
-históricos, con métricas de rentabilidad y riesgo.
+A lightweight, tested framework for backtesting trading strategies on historical data,
+with return and risk metrics.
 
-Primer caso de estudio: **¿mejora un cruce de medias móviles 50/200 la relación
-rentabilidad/riesgo de mantener el S&P 500?**
+First case study: **does a 50/200 moving average crossover improve the risk/return
+profile of holding the S&P 500?**
 
-![Curva de capital: SMA 50/200 vs buy & hold](reports/figures/equity_curve.png)
+![Equity curve: SMA 50/200 vs buy & hold](reports/figures/equity_curve.png)
 
-## Resultados: SMA 50/200 sobre SPY (ene-2010 – nov-2026)
+## Results: SMA 50/200 on SPY (Jan 2010 – Nov 2026)
 
-| | CAGR | Volatilidad | Sharpe | Max drawdown | Max drawdown 2022 |
+| | CAGR | Volatility | Sharpe | Max drawdown | Max drawdown 2022 |
 |---|---|---|---|---|---|
-| SMA 50/200 (10 pb/operación) | 8,6 % | 14,5 % | 0,64 | −33,7 % | −12,9 % |
-| Buy & hold | **13,7 %** | 17,1 % | **0,84** | −33,7 % | −24,5 % |
+| SMA 50/200 (10 bps/trade) | 8.6% | 14.5% | 0.64 | −33.7% | −12.9% |
+| Buy & hold | **13.7%** | 17.1% | **0.84** | −33.7% | −24.5% |
 
-**Conclusiones**
+**Conclusions**
 
-- La estrategia **no mejora a buy & hold** en este periodo: menor rentabilidad y menor Sharpe,
-  pese a reducir la volatilidad.
-- **No protege en caídas rápidas**: en el crash del COVID (2020) la media de 200 días reaccionó
-  tarde. La estrategia sufrió la misma caída, vendió después del suelo y se perdió el rebote.
-- **Sí protege en mercados bajistas prolongados**: en 2022 su drawdown fue aproximadamente la mitad.
-- Los costes de transacción apenas influyen (16 operaciones en casi 17 años). El coste real
-  es el *whipsaw*: salir y volver a entrar a peor precio.
+- The strategy **does not beat buy & hold** over this period: lower return and lower Sharpe,
+  despite reducing volatility.
+- **It does not protect against fast crashes**: in the COVID crash (2020) the 200-day average
+  reacted late. The strategy suffered the same decline, sold after the bottom and missed the rebound.
+- **It does protect in prolonged bear markets**: in 2022 its drawdown was roughly half.
+- Transaction costs barely matter (16 trades in almost 17 years). The real cost
+  is *whipsaw*: exiting and re-entering at a worse price.
 
-Análisis completo con gráficos en
+Full analysis with charts in
 [`notebooks/01_sma_crossover_spy.ipynb`](notebooks/01_sma_crossover_spy.ipynb).
 
 ![Drawdowns](reports/figures/drawdown.png)
 
-## Metodología
+## Methodology
 
-- **Datos:** SPY con precios ajustados por dividendos y splits (Yahoo Finance, vía `yfinance`),
-  con caché local para que los resultados sean reproducibles.
-- **Sin look-ahead bias:** la señal se calcula con el cierre del día *t* y la posición se aplica
-  desde *t+1*. Un test (`test_no_look_ahead`) verifica que alterar los precios futuros no
-  cambia las decisiones pasadas.
-- **Mismo periodo para ambas estrategias:** 2009 se usa solo para calentar las medias de 200
-  días; la evaluación empieza el 1 de enero de 2010.
-- **Costes:** 10 pb por operación.
-- **Métricas:** CAGR, volatilidad anualizada, Sharpe (√252), drawdown máximo sobre la curva
-  de capital y rentabilidad por año natural. Cada métrica está testeada con valores
-  calculados a mano.
+- **Data:** SPY prices adjusted for dividends and splits (Yahoo Finance, via `yfinance`),
+  with a local cache so results are reproducible.
+- **No look-ahead bias:** the signal is computed with the close of day *t* and the position
+  is applied from *t+1*. A test (`test_no_look_ahead`) checks that altering future prices
+  does not change past decisions.
+- **Same period for both strategies:** 2009 is used only to warm up the 200-day averages;
+  the evaluation starts on January 1, 2010.
+- **Costs:** 10 bps per trade.
+- **Metrics:** CAGR, annualized volatility, Sharpe (√252), maximum drawdown of the equity
+  curve and calendar-year returns. Every metric is tested against hand-calculated values.
 
-### Limitaciones
+### Limitations
 
-- Un solo activo y un periodo mayoritariamente alcista.
-- Parámetros 50/200 fijos (sin optimización ni validación *walk-forward*).
-- La liquidez no se remunera (supuesto conservador para la estrategia).
-- Ejecución al cierre; sin deslizamiento ni impuestos.
+- A single asset and a mostly bullish period.
+- Fixed 50/200 parameters (no optimization or *walk-forward* validation).
+- Cash earns no interest (a conservative assumption for the strategy).
+- Execution at the close; no slippage or taxes.
 
-## Estructura
+## Project structure
 
 ```
 ├── src/backtester/
-│   ├── data.py        # Descarga y caché de precios
-│   ├── strategy.py    # Cruce de medias móviles
-│   └── metrics.py     # CAGR, Sharpe, drawdown, rentabilidad anual
-├── notebooks/         # Análisis y visualización
-├── tests/             # Tests unitarios (pytest)
-├── reports/figures/   # Gráficos generados por los notebooks
-├── data/              # Datos descargados (no se versionan)
-├── environment.yml    # Entorno conda reproducible
-└── pyproject.toml     # Configuración del paquete y de pytest
+│   ├── data.py        # Price download and caching
+│   ├── strategy.py    # Moving average crossover
+│   └── metrics.py     # CAGR, Sharpe, drawdown, annual returns
+├── notebooks/         # Analysis and visualization
+├── tests/             # Unit tests (pytest)
+├── reports/figures/   # Charts generated by the notebooks
+├── data/              # Downloaded data (not versioned)
+├── environment.yml    # Reproducible conda environment
+└── pyproject.toml     # Package and pytest configuration
 ```
 
-## Uso
+## Usage
 
 ```bash
 git clone https://github.com/GastonMartinCarmona/backtesting.git
@@ -74,8 +73,8 @@ cd backtesting
 conda env create -f environment.yml
 conda activate backtesting
 
-pytest            # ejecutar los tests
-jupyter lab       # abrir los notebooks
+pytest            # run the tests
+jupyter lab       # open the notebooks
 ```
 
 ```python
@@ -88,13 +87,13 @@ bt = sma_crossover(prices, fast=50, slow=200, cost_bps=10).loc["2010":]
 print(metrics.summary(bt["strategy_ret"]))
 ```
 
-## Próximos pasos
+## Next steps
 
-- [ ] Remunerar la liquidez con el tipo de las letras del Tesoro (`^IRX`)
-- [ ] Probar otros activos y periodos (p. ej. 2000–2009)
-- [ ] Validación *walk-forward* de los parámetros
-- [ ] Más estrategias: momentum, volatility targeting
+- [ ] Earn interest on cash at the Treasury bill rate (`^IRX`)
+- [ ] Test other assets and periods (e.g. 2000–2009)
+- [ ] *Walk-forward* validation of the parameters
+- [ ] More strategies: momentum, volatility targeting
 
-## Licencia
+## License
 
 [MIT](LICENSE)

@@ -4,8 +4,8 @@ from backtester.data import load_prices
 
 
 def test_load_prices_reads_cache_without_downloading(tmp_path):
-    # Creamos un CSV falso en una carpeta temporal: si load_prices lo lee,
-    # sabemos que la caché funciona y el test no depende de internet.
+    # Create a fake CSV in a temporary folder: if load_prices reads it,
+    # we know the cache works and the test does not depend on the internet.
     fake = pd.DataFrame(
         {"Close": [100.0, 101.0, 102.5]},
         index=pd.to_datetime(["2020-01-02", "2020-01-03", "2020-01-06"]),

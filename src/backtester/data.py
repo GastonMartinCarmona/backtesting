@@ -1,4 +1,4 @@
-"""Descarga y caché de precios históricos."""
+"""Download and caching of historical prices."""
 
 import warnings
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 import yfinance as yf
 
-# Carpeta data/ en la raíz del repo: src/backtester/data.py -> parents[2] = raíz
+# data/ folder at the repo root: src/backtester/data.py -> parents[2] = root
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
 
@@ -16,10 +16,10 @@ def load_prices(
     cache_dir: Path = DATA_DIR,
     refresh: bool = False,
 ) -> pd.Series:
-    """Devuelve los precios de cierre ajustados (dividendos y splits) de `ticker`.
+    """Return the adjusted close prices (dividends and splits) of `ticker`.
 
-    La primera llamada descarga de Yahoo Finance y guarda un CSV en `cache_dir`.
-    Las siguientes leen el CSV. Usa `refresh=True` para forzar una nueva descarga.
+    The first call downloads from Yahoo Finance and saves a CSV in `cache_dir`.
+    Later calls read the CSV. Use `refresh=True` to force a new download.
     """
     cache_file = Path(cache_dir) / f"{ticker}_{start}.csv"
 
@@ -36,16 +36,16 @@ def load_prices(
 
 
 def _download(ticker: str, start: str) -> pd.DataFrame:
-    # yfinance aún usa APIs de pandas obsoletas: silenciamos solo sus avisos.
+    # yfinance still uses deprecated pandas APIs: silence only its warnings.
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", module="yfinance")
         df = yf.download(
             ticker,
             start=start,
-            auto_adjust=True,  # Close ya incluye dividendos y splits
+            auto_adjust=True,  # Close already includes dividends and splits
             progress=False,
             multi_level_index=False,
         )
     if df.empty:
-        raise ValueError(f"No se han descargado datos para {ticker!r}")
+        raise ValueError(f"No data downloaded for {ticker!r}")
     return df

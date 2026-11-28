@@ -1,4 +1,4 @@
-"""Métricas de rentabilidad y riesgo a partir de retornos diarios."""
+"""Return and risk metrics computed from daily returns."""
 
 import numpy as np
 import pandas as pd
@@ -7,19 +7,19 @@ TRADING_DAYS = 252
 
 
 def equity_curve(returns: pd.Series, initial: float = 1.0) -> pd.Series:
-    """Evolución del capital invirtiendo `initial` y reinvirtiendo todo."""
+    """Growth of `initial` capital with all returns reinvested."""
     return initial * (1 + returns).cumprod()
 
 
 def cagr(returns: pd.Series, periods_per_year: int = TRADING_DAYS) -> float:
-    """Rentabilidad anual compuesta (Compound Annual Growth Rate)."""
+    """Compound Annual Growth Rate."""
     total_growth = (1 + returns).prod()
     years = len(returns) / periods_per_year
     return total_growth ** (1 / years) - 1
 
 
 def annual_volatility(returns: pd.Series, periods_per_year: int = TRADING_DAYS) -> float:
-    """Desviación típica anualizada de los retornos."""
+    """Annualized standard deviation of returns."""
     return returns.std() * np.sqrt(periods_per_year)
 
 
@@ -28,45 +28,45 @@ def sharpe_ratio(
     risk_free: float = 0.0,
     periods_per_year: int = TRADING_DAYS,
 ) -> float:
-    """Ratio de Sharpe anualizado.
+    """Annualized Sharpe ratio.
 
-    `risk_free` es el tipo libre de riesgo ANUAL (p. ej. 0.02 = 2 %); se convierte
-    a tipo diario compuesto antes de restarlo.
+    `risk_free` is the ANNUAL risk-free rate (e.g. 0.02 = 2%); it is converted
+    to a compounded daily rate before being subtracted.
     """
     rf_daily = (1 + risk_free) ** (1 / periods_per_year) - 1
     excess = returns - rf_daily
     std = excess.std()
-    # Con retornos constantes la std "debería" ser 0, pero por redondeo de coma
-    # flotante sale ~1e-19. Comparar con == 0 no basta: usamos una tolerancia.
+    # With constant returns the std "should" be 0, but floating-point rounding
+    # gives ~1e-19. Comparing with == 0 is not enough: use a tolerance.
     if np.isnan(std) or std < 1e-12:
         return np.nan
     return excess.mean() / std * np.sqrt(periods_per_year)
 
 
 def drawdown(returns: pd.Series) -> pd.Series:
-    """Caída de la curva de capital respecto a su máximo previo (valores <= 0)."""
+    """Decline of the equity curve from its running peak (values <= 0)."""
     equity = equity_curve(returns)
-    # El capital inicial (1.0) también cuenta como máximo previo.
+    # The initial capital (1.0) also counts as a previous peak.
     running_peak = equity.cummax().clip(lower=1.0)
     return equity / running_peak - 1
 
 
 def max_drawdown(returns: pd.Series) -> float:
-    """Peor drawdown del periodo, como número negativo (-0.34 = -34 %)."""
+    """Worst drawdown of the period, as a negative number (-0.34 = -34%)."""
     return drawdown(returns).min()
 
 
 def annual_returns(returns: pd.Series) -> pd.Series:
-    """Rentabilidad compuesta de cada año natural."""
+    """Compounded return of each calendar year."""
     return (1 + returns).groupby(returns.index.year).prod() - 1
 
 
 def summary(returns: pd.Series, risk_free: float = 0.0) -> pd.Series:
-    """Tabla resumen con las métricas principales."""
+    """Summary table with the main metrics."""
     return pd.Series(
         {
             "CAGR": cagr(returns),
-            "Volatilidad anual": annual_volatility(returns),
+            "Annual volatility": annual_volatility(returns),
             "Sharpe": sharpe_ratio(returns, risk_free),
             "Max drawdown": max_drawdown(returns),
         },

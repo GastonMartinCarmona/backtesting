@@ -27,18 +27,18 @@ def test_position_is_previous_day_signal(random_prices):
 
 
 def test_no_look_ahead(random_prices):
-    """Cambiar los precios del futuro no debe alterar las decisiones del pasado."""
+    """Changing future prices must not alter past decisions."""
     base = sma_crossover(random_prices, fast=5, slow=20)
 
-    k = 150  # a partir de este día "falsificamos" el futuro
+    k = 150  # from this day on we "tamper with" the future
     altered = random_prices.copy()
     altered.iloc[k:] *= 3.0
     alt = sma_crossover(altered, fast=5, slow=20)
 
     day_k = random_prices.index[k]
-    # La posición del día k se decidió con datos hasta k-1: debe ser idéntica.
+    # The position on day k was decided with data up to k-1: it must be identical.
     pd.testing.assert_series_equal(base["position"].loc[:day_k], alt["position"].loc[:day_k])
-    # Y los retornos de la estrategia antes de k, también.
+    # And so must the strategy returns before k.
     before_k = base.index < day_k
     pd.testing.assert_series_equal(
         base["strategy_ret"][before_k], alt["strategy_ret"][before_k]
@@ -46,7 +46,7 @@ def test_no_look_ahead(random_prices):
 
 
 def test_strategy_follows_asset_when_invested():
-    # Precios siempre crecientes -> la media rápida siempre está por encima.
+    # Always-rising prices -> the fast average is always above.
     prices = make_prices(np.linspace(100, 200, 60))
     df = sma_crossover(prices, fast=3, slow=10)
     invested = df[df["position"] == 1]
@@ -64,7 +64,7 @@ def test_transaction_costs_reduce_returns(random_prices):
 
 def test_starts_when_slow_sma_is_available(random_prices):
     df = sma_crossover(random_prices, fast=5, slow=20)
-    # 19 días sin SMA(20) + 1 día de desfase de la posición = 20 días descartados
+    # 19 days without SMA(20) + 1 day of position lag = 20 days dropped
     assert df.index[0] == random_prices.index[20]
     assert not df.isna().any().any()
 

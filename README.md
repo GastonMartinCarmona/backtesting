@@ -69,7 +69,7 @@ Análisis completo con gráficos en
 ## Uso
 
 ```bash
-git clone <url-del-repo>
+git clone https://github.com/GastonMartinCarmona/backtesting.git
 cd backtesting
 conda env create -f environment.yml
 conda activate backtesting

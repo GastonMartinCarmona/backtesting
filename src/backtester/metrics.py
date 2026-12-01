@@ -23,18 +23,25 @@ def annual_volatility(returns: pd.Series, periods_per_year: int = TRADING_DAYS) 
     return returns.std() * np.sqrt(periods_per_year)
 
 
+def to_daily_rate(annual_rate, periods_per_year: int = TRADING_DAYS):
+    """Convert an annual rate (float or Series) into a compounded per-period rate."""
+    return (1 + annual_rate) ** (1 / periods_per_year) - 1
+
+
 def sharpe_ratio(
     returns: pd.Series,
-    risk_free: float = 0.0,
+    risk_free: float | pd.Series = 0.0,
     periods_per_year: int = TRADING_DAYS,
 ) -> float:
     """Annualized Sharpe ratio.
 
-    `risk_free` is the ANNUAL risk-free rate (e.g. 0.02 = 2%); it is converted
-    to a compounded daily rate before being subtracted.
+    `risk_free` is the ANNUAL risk-free rate (e.g. 0.02 = 2%), either a constant
+    or a Series indexed by date with the rate that applies on each day. It is
+    converted to a compounded daily rate before being subtracted.
     """
-    rf_daily = (1 + risk_free) ** (1 / periods_per_year) - 1
-    excess = returns - rf_daily
+    if isinstance(risk_free, pd.Series):
+        risk_free = risk_free.reindex(returns.index)
+    excess = returns - to_daily_rate(risk_free, periods_per_year)
     std = excess.std()
     # With constant returns the std "should" be 0, but floating-point rounding
     # gives ~1e-19. Comparing with == 0 is not enough: use a tolerance.
@@ -61,7 +68,7 @@ def annual_returns(returns: pd.Series) -> pd.Series:
     return (1 + returns).groupby(returns.index.year).prod() - 1
 
 
-def summary(returns: pd.Series, risk_free: float = 0.0) -> pd.Series:
+def summary(returns: pd.Series, risk_free: float | pd.Series = 0.0) -> pd.Series:
     """Summary table with the main metrics."""
     return pd.Series(
         {

@@ -72,3 +72,35 @@ def test_starts_when_slow_sma_is_available(random_prices):
 def test_fast_must_be_smaller_than_slow(random_prices):
     with pytest.raises(ValueError):
         sma_crossover(random_prices, fast=200, slow=50)
+
+
+# ---------- Interest on cash ----------
+
+def test_cash_earns_nothing_by_default(random_prices):
+    df = sma_crossover(random_prices, fast=5, slow=20)
+    assert (df["cash_ret"] == 0).all()
+
+
+def test_strategy_earns_cash_rate_when_out_of_the_market():
+    # Always-falling prices -> the fast average is always below: always in cash.
+    prices = make_prices(np.linspace(200, 100, 60))
+    rate = pd.Series(0.05, index=prices.index)
+    df = sma_crossover(prices, fast=3, slow=10, cash_rate=rate)
+    assert (df["position"] == 0).all()
+    expected_daily = 1.05 ** (1 / 252) - 1
+    assert df["strategy_ret"].to_numpy() == pytest.approx(expected_daily)
+
+
+def test_cash_rate_has_no_look_ahead_and_fills_missing_days(random_prices):
+    # The rate jumps from 1% to 5% on day k: the new rate is only earned from k+1.
+    k = 100
+    rate = pd.Series(0.01, index=random_prices.index)
+    rate.iloc[k:] = 0.05
+    rate = rate.drop(random_prices.index[k + 5])  # a day without a quote
+    df = sma_crossover(random_prices, fast=5, slow=20, cash_rate=rate)
+
+    dates = random_prices.index
+    assert df.loc[dates[k], "cash_rate"] == 0.01
+    assert df.loc[dates[k + 1], "cash_rate"] == 0.05
+    assert df.loc[dates[k + 6], "cash_rate"] == 0.05  # filled with the last known rate
+    assert not df["cash_rate"].isna().any()

@@ -68,3 +68,12 @@ def test_annual_returns_compound_within_each_year():
     result = metrics.annual_returns(r)
     assert result.loc[2020] == pytest.approx(1.1 * 1.1 - 1)  # 21%, not 20%
     assert result.loc[2021] == pytest.approx(-0.05)
+
+
+def test_sharpe_accepts_a_series_of_rates():
+    rng = np.random.default_rng(1)
+    r = series(rng.normal(0.0005, 0.01, 300))
+    constant = pd.Series(0.03, index=r.index)
+    assert metrics.sharpe_ratio(r, risk_free=constant) == pytest.approx(
+        metrics.sharpe_ratio(r, risk_free=0.03)
+    )

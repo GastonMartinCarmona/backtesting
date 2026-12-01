@@ -12,8 +12,10 @@ profile of holding the S&P 500?**
 
 | | CAGR | Volatility | Sharpe | Max drawdown | Max drawdown 2022 |
 |---|---|---|---|---|---|
-| SMA 50/200 (10 bps/trade) | 8.6% | 14.5% | 0.64 | −33.7% | −12.9% |
-| Buy & hold | **13.7%** | 17.1% | **0.84** | −33.7% | −24.5% |
+| SMA 50/200 (10 bps/trade, cash in T-bills) | 8.8% | 14.5% | 0.55 | −33.7% | −12.9% |
+| Buy & hold | **13.7%** | 17.1% | **0.75** | −33.7% | −24.5% |
+
+*Sharpe ratio of the excess return over the daily 13-week Treasury bill rate.*
 
 **Conclusions**
 
@@ -24,6 +26,8 @@ profile of holding the S&P 500?**
 - **It does protect in prolonged bear markets**: in 2022 its drawdown was roughly half.
 - Transaction costs barely matter (16 trades in almost 17 years). The real cost
   is *whipsaw*: exiting and re-entering at a worse price.
+- Earning the T-bill rate on cash barely helps (+0.2 points of CAGR): the strategy was mostly
+  in cash when rates were close to zero. It only mattered in 2022 (+1.7 points that year).
 
 Full analysis with charts in
 [`notebooks/01_sma_crossover_spy.ipynb`](notebooks/01_sma_crossover_spy.ipynb).
@@ -40,6 +44,8 @@ Full analysis with charts in
 - **Same period for both strategies:** 2009 is used only to warm up the 200-day averages;
   the evaluation starts on January 1, 2010.
 - **Costs:** 10 bps per trade.
+- **Cash:** while out of the market, the strategy earns the 13-week US Treasury bill yield
+  (`^IRX`), applied from the day after it is observed.
 - **Metrics:** CAGR, annualized volatility, Sharpe (√252), maximum drawdown of the equity
   curve and calendar-year returns. Every metric is tested against hand-calculated values.
 
@@ -47,14 +53,13 @@ Full analysis with charts in
 
 - A single asset and a mostly bullish period.
 - Fixed 50/200 parameters (no optimization or *walk-forward* validation).
-- Cash earns no interest (a conservative assumption for the strategy).
 - Execution at the close; no slippage or taxes.
 
 ## Project structure
 
 ```
 ├── src/backtester/
-│   ├── data.py        # Price download and caching
+│   ├── data.py        # Price and T-bill rate download, with caching
 │   ├── strategy.py    # Moving average crossover
 │   └── metrics.py     # CAGR, Sharpe, drawdown, annual returns
 ├── notebooks/         # Analysis and visualization
@@ -79,17 +84,19 @@ jupyter lab       # open the notebooks
 
 ```python
 from backtester import metrics
-from backtester.data import load_prices
+from backtester.data import load_prices, load_risk_free_rate
 from backtester.strategy import sma_crossover
 
 prices = load_prices("SPY", start="2009-01-01")
-bt = sma_crossover(prices, fast=50, slow=200, cost_bps=10).loc["2010":]
-print(metrics.summary(bt["strategy_ret"]))
+rate = load_risk_free_rate(start="2009-01-01")
+
+bt = sma_crossover(prices, fast=50, slow=200, cost_bps=10, cash_rate=rate).loc["2010":]
+print(metrics.summary(bt["strategy_ret"], risk_free=bt["cash_rate"]))
 ```
 
 ## Next steps
 
-- [ ] Earn interest on cash at the Treasury bill rate (`^IRX`)
+- [x] Earn interest on cash at the Treasury bill rate (`^IRX`)
 - [ ] Test other assets and periods (e.g. 2000–2009)
 - [ ] *Walk-forward* validation of the parameters
 - [ ] More strategies: momentum, volatility targeting

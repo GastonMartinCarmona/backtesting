@@ -35,6 +35,17 @@ def load_prices(
     return prices
 
 
+def load_risk_free_rate(start: str = "2010-01-01", **kwargs) -> pd.Series:
+    """Annual yield of 13-week US Treasury bills (^IRX) as a decimal (0.05 = 5%).
+
+    Yahoo quotes ^IRX in percent, on a discount-yield basis. At these rate levels
+    the difference from the effective yield is negligible, so we use it as is.
+    """
+    rate = load_prices("^IRX", start=start, **kwargs) / 100
+    rate.name = "risk_free"
+    return rate
+
+
 def _download(ticker: str, start: str) -> pd.DataFrame:
     # yfinance still uses deprecated pandas APIs: silence only its warnings.
     with warnings.catch_warnings():
